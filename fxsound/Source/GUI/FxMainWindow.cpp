@@ -226,10 +226,16 @@ FxMainWindow::FxMainWindow() : power_button_(L"powerButton"), menu_button_(L"men
 
 	setLookAndFeel();
 
-	addToolbarButton(&menu_button_, false);
 	addToolbarButton(&minimize_button_);
 	addToolbarButton(&resize_button_);
 	addToolbarButton(&power_button_);
+	// Settings sits with the other buttons on the right, leaving the left for the logo and the
+	// active output. Click opens Settings; right-click (or Alt+Enter) opens the full menu.
+	addToolbarButton(&menu_button_);
+	menu_button_.setTooltip(TRANS("Settings"));
+	menu_button_.addMouseListener(this, false);
+
+	updateOutputSubtitle();
 	// The donate button goes to FxSound's PayPal, so the LiftOak Sound fork does not show it.
 }
 
@@ -444,16 +450,64 @@ void FxMainWindow::visibilityChanged()
 	}
 }
 
+void FxMainWindow::showSettings()
+{
+	auto* settings_dialog = new FxSettingsDialog();
+	settings_dialog->enterModalState(true, ModalCallbackFunction::create([](int)
+	{
+		FxController::getInstance().refreshOutputList();
+	}), true);
+}
+
+// Header subtitle: the active output; clicking it lists the outputs to switch to.
+void FxMainWindow::updateOutputSubtitle()
+{
+	auto output = FxModel::getModel().getSelectedOutput();
+	String name = output.deviceFriendlyName.c_str();
+	setSubtitle(getShortOutputName(output), name.isEmpty() ? String() : TRANS("Output device") + ": " + name, [this]() { showOutputMenu(); });
+}
+
+// Windows names outputs "<type> (<device>)", eg. "Headphones (JBL Tune 520BT)" or
+// "Speaker (2- Realtek(R) Audio)". For headphones the device part is the product name, which is
+// what people recognise; for other outputs the device part is usually a driver name, so the type
+// reads better.
+String FxMainWindow::getShortOutputName(const SoundDevice& output)
+{
+	String name = output.deviceFriendlyName.c_str();
+	auto open = name.indexOfChar('(');
+	if (open <= 0 || !name.endsWithChar(')'))
+		return name;
+
+	auto type = name.substring(0, open).trim();
+	auto device = name.substring(open + 1, name.length() - 1).trim();
+	const auto& form_factor = output.deviceFormFactor;
+	if ((form_factor == L"Headphones" || form_factor == L"Headset") && device.isNotEmpty())
+		return device;
+
+	return type.isNotEmpty() ? type : name;
+}
+
+void FxMainWindow::showOutputMenu()
+{
+	auto& model = FxModel::getModel();
+	auto devices = model.getOutputDevices();
+	auto selected = model.getSelectedOutputIndex();
+
+	PopupMenu menu;
+	menu.addSectionHeader(TRANS("Output device"));
+	for (int i = 0; i < (int)devices.size(); i++)
+	{
+		menu.addItem(devices[i].deviceFriendlyName.c_str(), true, i == selected, [i]() {
+			FxController::getInstance().setOutput(i);
+		});
+	}
+
+	menu.showMenuAsync(PopupMenu::Options().withTargetScreenArea(localAreaToGlobal(juce::Rectangle<int>(getMouseXYRelative(), getMouseXYRelative()).expanded(1))));
+}
+
 void FxMainWindow::showMenu()
 {
-	auto settingsClicked = [this]() {
-
-		auto* settings_dialog = new FxSettingsDialog();
-		settings_dialog->enterModalState(true, ModalCallbackFunction::create([](int)
-		{
-			FxController::getInstance().refreshOutputList();
-		}), true);
-	};
+	auto settingsClicked = [this]() { showSettings(); };
 
 	auto overwriteClicked = [this]() {
 		FxController::getInstance().savePreset();
@@ -475,21 +529,6 @@ void FxMainWindow::showMenu()
 	auto importClicked = [this]() {
 		auto* preset_import_dialog = new FxPresetImportDialog();
 		preset_import_dialog->enterModalState(true, nullptr, true);
-	};
-
-	auto downloadClicked = []() {
-		URL url("https://www.fxsound.com/presets");
-		url.launchInDefaultBrowser();
-	};
-
-	auto checkForUpdatesClicked = []() {
-		ChildProcess child_process;
-		child_process.start("updater.exe /checknow");
-	};
-
-	auto donateClicked = []() {
-		URL url("https://www.paypal.com/donate/?hosted_button_id=JVNQGYXCQ2GPG");
-		url.launchInDefaultBrowser();
 	};
 
 	auto darkModeClicked = [this]() {
@@ -543,14 +582,8 @@ void FxMainWindow::showMenu()
 	popup_menu.addItem(TRANS("Export Presets"), !model.isPresetModified() && power_state, false, exportClicked);
 	popup_menu.addItem(TRANS("Import Presets"), !model.isPresetModified() && power_state, false, importClicked);
 	popup_menu.addSeparator();
-	popup_menu.addItem(TRANS("Download Bonus Presets"), downloadClicked);
-	popup_menu.addSeparator();
-	popup_menu.addItem(TRANS("Check for updates"), checkForUpdatesClicked);
-	popup_menu.addSeparator();
 	popup_menu.addSubMenu(TRANS("Theme"), theme_menu);
 	popup_menu.addItem(TRANS("Always On Top"), true, isAlwaysOnTop(), alwaysOnTopClicked);
-	popup_menu.addSeparator();
-	popup_menu.addItem(TRANS("Donate"), donateClicked);
 
 	popup_menu.showMenuAsync (PopupMenu::Options().withTargetComponent (&menu_button_));
 }
@@ -570,7 +603,11 @@ void FxMainWindow::buttonClicked(Button* button)
 	else if (button == &menu_button_)
 	{
 		FxController::getInstance().setMenuClicked(true);
-		showMenu();
+		// A right-click already opened the full menu in mouseDown().
+		if (!std::exchange(menu_opened_by_right_click_, false))
+		{
+			showSettings();
+		}
 	}
 	else if (button == &resize_button_)
 	{
@@ -586,13 +623,23 @@ void FxMainWindow::buttonClicked(Button* button)
 	}
 }
 
+void FxMainWindow::mouseDown(const MouseEvent& e)
+{
+	if (e.eventComponent == &menu_button_ && e.mods.isPopupMenu())
+	{
+		menu_opened_by_right_click_ = true;
+		FxController::getInstance().setMenuClicked(true);
+		showMenu();
+	}
+}
+
 void FxMainWindow::mouseEnter(const MouseEvent&)
 {
 	if (menu_button_.isMouseOver(true) && !FxModel::getModel().isMenuClicked())
 	{
 		auto& theme = dynamic_cast<FxTheme&>(getLookAndFeel());
 
-		AttributedString text(TRANS("Click here to save new presets, overwrite old ones, or reset your settings."));
+		AttributedString text(TRANS("Settings. Right-click for presets, theme and more."));
 		text.setColour(theme.findColour(TextEditor::textColourId));
 		text.setJustification(Justification::centred);
 		text.setFont(theme.getSmallFont());
@@ -601,9 +648,14 @@ void FxMainWindow::mouseEnter(const MouseEvent&)
 	}
 }
 
-void FxMainWindow::modelChanged(FxModel::Event)
+void FxMainWindow::modelChanged(FxModel::Event model_event)
 {
 	power_button_.setPowerState(FxModel::getModel().getPowerState());
+
+	if (model_event == FxModel::Event::OutputSelected || model_event == FxModel::Event::OutputListUpdated)
+	{
+		updateOutputSubtitle();
+	}
 }
 
 void FxMainWindow::userTriedToCloseWindow()

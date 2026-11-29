@@ -34,12 +34,17 @@ public:
 	void paint(Graphics& g) override;
 
 private:
-	static constexpr int PRESET_LIST_X = 40;
-	static constexpr int OUTPUT_LIST_X = 285;
-	static constexpr int LIST_Y = 42;
-    static constexpr int BACKGROUND_WIDTH = LIST_WIDTH*2 + 20*3;
-    static constexpr int BACKGROUND_HEIGHT = LIST_HEIGHT + 40;
-    static constexpr int WIDTH = BACKGROUND_WIDTH + 40;
-    static constexpr int HEIGHT = BACKGROUND_HEIGHT + 22;
+	// Compact layout: one sound profile list in a small card. The output device is shown and
+	// switched from the window header.
+	static constexpr int WIDTH = 460;
+	static constexpr int MARGIN = 16;
+	static constexpr int PADDING = 10;
+	static constexpr int COMPACT_LIST_HEIGHT = 40;
+	static constexpr int BACKGROUND_X = MARGIN;
+	static constexpr int BACKGROUND_Y = 12;
+	static constexpr int BACKGROUND_WIDTH = WIDTH - MARGIN * 2;
+	static constexpr int BACKGROUND_HEIGHT = COMPACT_LIST_HEIGHT + PADDING * 2;
+	// The window adds its own padding below the content, so no bottom margin here.
+	static constexpr int HEIGHT = BACKGROUND_Y + BACKGROUND_HEIGHT;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FxLiteView)
 };

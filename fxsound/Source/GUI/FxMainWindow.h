@@ -54,7 +54,12 @@ private:
     static constexpr int BUTTON_WIDTH = 24;
 
     void showMenu();
+    void showSettings();
+    void showOutputMenu();
+    void updateOutputSubtitle();
+    static String getShortOutputName(const SoundDevice& output);
     void buttonClicked(Button* button) override;
+    void mouseDown(const MouseEvent& e) override;
     void mouseEnter(const MouseEvent&) override;
     void modelChanged(FxModel::Event model_event) override;
 	void userTriedToCloseWindow() override;
@@ -70,6 +75,7 @@ private:
     DrawableButton minimize_button_;
     DrawableButton donate_button_;
     BubbleMessageComponent help_bubble_;
+    bool menu_opened_by_right_click_ = false;
 
     std::unique_ptr<Drawable> menu_image_;
     std::unique_ptr<Drawable> menu_hover_image_;

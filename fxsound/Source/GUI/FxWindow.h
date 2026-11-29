@@ -49,6 +49,8 @@ public:
 	void startLogoAnimation();
 	void stopLogoAnimation();
 	void addToolbarButton(Button* toolbarButton, bool right_aligned = true);
+	// Second line under the logo (eg. the active output device); empty hides it.
+	void setSubtitle(const String& text, const String& tooltip = {}, std::function<void()> on_click = nullptr);
 
     void enableShadow(bool enable);
     bool isShadowEnabled();
@@ -83,8 +85,12 @@ protected:
 		void startLogoAnimation();
 		void stopLogoAnimation();
 		void addToolbarButton(Button* toolbarButton, bool right_aligned=true);
+		void setSubtitle(const String& text, const String& tooltip, std::function<void()> on_click);
 
 	private:
+		static constexpr int SUBTITLE_HEIGHT = 16;
+		static constexpr int SUBTITLE_GAP = 3;
+
 		static constexpr int ICON_WIDTH = 140;
 		static constexpr int ICON_HEIGHT = 20;
 
@@ -104,6 +110,8 @@ protected:
 		FxDrawable icon_;
 		FxDrawable animation_icon_;
 		Label title_;
+		Label subtitle_;
+		std::function<void()> on_subtitle_click_;
 		std::vector<std::pair<Button*, bool>> toolbar_buttons_;
 		CloseButton close_button_;
 		ComponentDragger dragger_;

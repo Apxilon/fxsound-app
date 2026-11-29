@@ -87,10 +87,10 @@ namespace BinaryData
     const int            maximize_hover_blue_svgSize = 838;
 
     extern const char*   menu_black_svg;
-    const int            menu_black_svgSize = 552;
+    const int            menu_black_svgSize = 601;
 
     extern const char*   menu_hover_blue_svg;
-    const int            menu_hover_blue_svgSize = 669;
+    const int            menu_hover_blue_svgSize = 601;
 
     extern const char*   min_window_black_svg;
     const int            min_window_black_svgSize = 542;
@@ -195,10 +195,10 @@ namespace BinaryData
     const int            maximize_hover_svgSize = 838;
 
     extern const char*   menu_svg;
-    const int            menu_svgSize = 552;
+    const int            menu_svgSize = 601;
 
     extern const char*   menu_hover_svg;
-    const int            menu_hover_svgSize = 669;
+    const int            menu_hover_svgSize = 601;
 
     extern const char*   minimize_svg;
     const int            minimize_svgSize = 951;

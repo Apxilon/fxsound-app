@@ -116,6 +116,11 @@ void FxWindow::addToolbarButton(Button* toolbarButton, bool right_aligned)
 	title_bar_.addToolbarButton(toolbarButton, right_aligned);
 }
 
+void FxWindow::setSubtitle(const String& text, const String& tooltip, std::function<void()> on_click)
+{
+	title_bar_.setSubtitle(text, tooltip, on_click);
+}
+
 void FxWindow::enableShadow(bool enable)
 {
     draw_shadow_ = enable;
@@ -193,6 +198,11 @@ FxWindow::TitleBar::TitleBar(String name)
 	dragging_ = false;
 
 	addChildComponent(title_);
+
+	addChildComponent(subtitle_);
+	subtitle_.setJustificationType(Justification::centredLeft);
+	subtitle_.setMinimumHorizontalScale(1.0f);
+	subtitle_.addMouseListener(this, false);
 
 	updateLogo();
 	if (animation_icon_.get() != nullptr)
@@ -303,6 +313,8 @@ void FxWindow::TitleBar::resized()
 		title_.setBounds(left_placement.appliedTo(title_.getLocalBounds(), getLocalBounds()).withX(width + 2));
 	}
 
+	int right_buttons_x = close_button_.getX();
+
 	if (!toolbar_buttons_.empty())
 	{
 		int x_right = close_button_.getWidth() + 20;
@@ -318,6 +330,7 @@ void FxWindow::TitleBar::resized()
 				auto destBounds = getLocalBounds().reduced(x_right, 0);
 				button->setBounds(right_placement.appliedTo(button->getLocalBounds(), destBounds));
 				x_right += button->getWidth() + 20;
+				right_buttons_x = jmin(right_buttons_x, button->getX());
 			}
 			else
 			{
@@ -327,6 +340,43 @@ void FxWindow::TitleBar::resized()
 			}
 		}
 	}
+
+	if (subtitle_.isVisible())
+	{
+		// Aligned with the wordmark text, which starts after the square icon (52/40 of the logo height).
+		auto x = ICON_HEIGHT * 52 / 40;
+		auto block_height = ICON_HEIGHT + SUBTITLE_GAP + SUBTITLE_HEIGHT;
+		auto y = (FxTheme::TITLE_BAR_HEIGHT - block_height) / 2 + ICON_HEIGHT + SUBTITLE_GAP;
+		subtitle_.setBounds(x - subtitle_.getBorderSize().getLeft(), y, jmax(0, right_buttons_x - 12 - x), SUBTITLE_HEIGHT);
+	}
+}
+
+void FxWindow::TitleBar::setSubtitle(const String& text, const String& tooltip, std::function<void()> on_click)
+{
+	auto shown_changed = subtitle_.getText().isEmpty() != text.isEmpty();
+
+	subtitle_.setText(text, NotificationType::dontSendNotification);
+	subtitle_.setTooltip(tooltip);
+	on_subtitle_click_ = on_click;
+	subtitle_.setMouseCursor(on_click ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor);
+	subtitle_.setVisible(text.isNotEmpty());
+
+	auto& theme = dynamic_cast<FxTheme&>(LookAndFeel::getDefaultLookAndFeel());
+	subtitle_.setFont(theme.getNormalFont().withHeight(13.0f));
+	subtitle_.setColour(Label::ColourIds::textColourId, Colour(FXCOLOR(DefaultText)).withAlpha(1.0f));
+
+	if (shown_changed)
+	{
+		// The logo moves up to make room for the subtitle, or back to the middle.
+		auto icon_alpha = icon_->getAlpha();
+		auto animation_icon_alpha = animation_icon_.get() != nullptr ? animation_icon_->getAlpha() : 0.0f;
+		updateLogo();
+		icon_->setAlpha(icon_alpha);
+		if (animation_icon_.get() != nullptr)
+			animation_icon_->setAlpha(animation_icon_alpha);
+	}
+
+	resized();
 }
 
 void FxWindow::TitleBar::lookAndFeelChanged()
@@ -345,6 +395,8 @@ void FxWindow::TitleBar::lookAndFeelChanged()
 	{
 		animation_icon_->setAlpha(animation_icon_alpha);
 	}
+
+	subtitle_.setColour(Label::ColourIds::textColourId, Colour(FXCOLOR(DefaultText)).withAlpha(1.0f));
 }
 
 void FxWindow::TitleBar::buttonClicked(Button* button)
@@ -358,6 +410,12 @@ void FxWindow::TitleBar::buttonClicked(Button* button)
 
 void FxWindow::TitleBar::mouseDown(const MouseEvent& e)
 {
+	if (e.eventComponent == &subtitle_ && on_subtitle_click_)
+	{
+		on_subtitle_click_();
+		return;
+	}
+
 	dragging_ = true;
 	auto parent = dynamic_cast<FxWindow*>(getParentComponent());
 	dragger_.startDraggingComponent(parent, e);
@@ -381,12 +439,16 @@ void FxWindow::TitleBar::updateLogo()
 {
 	if (name_.isEmpty())
 	{
+		// With a subtitle the logo and subtitle are centred together as a block.
+		auto block_height = ICON_HEIGHT + (subtitle_.getText().isNotEmpty() ? SUBTITLE_GAP + SUBTITLE_HEIGHT : 0);
+		auto logo_y = (float)(FxTheme::TITLE_BAR_HEIGHT - block_height) / 2;
+
 		icon_.reset(Drawable::createFromImageData(FXIMAGE(DefaultLogo), FXIMAGESIZE(DefaultLogo)));
-		icon_->setTransformToFit(juce::Rectangle<float>(0, (float)(FxTheme::TITLE_BAR_HEIGHT - ICON_HEIGHT) / 2, (float)ICON_WIDTH, (float)ICON_HEIGHT),
+		icon_->setTransformToFit(juce::Rectangle<float>(0, logo_y, (float)ICON_WIDTH, (float)ICON_HEIGHT),
 			{ RectanglePlacement::xLeft | RectanglePlacement::yMid });
 
 		animation_icon_.reset(Drawable::createFromImageData(FXIMAGE(HighlightedLogo), FXIMAGESIZE(HighlightedLogo)));
-		animation_icon_->setTransformToFit(juce::Rectangle<float>(0, (float)(FxTheme::TITLE_BAR_HEIGHT - ICON_HEIGHT) / 2, (float)ICON_WIDTH, (float)ICON_HEIGHT),
+		animation_icon_->setTransformToFit(juce::Rectangle<float>(0, logo_y, (float)ICON_WIDTH, (float)ICON_HEIGHT),
 			{ RectanglePlacement::xLeft | RectanglePlacement::yMid });
 	}
 	else

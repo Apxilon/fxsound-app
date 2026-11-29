@@ -25,23 +25,15 @@ FxLiteView::FxLiteView()
 {	
 	setOpaque(false);
 	setSize(WIDTH, HEIGHT);
+
+	endpoint_list_.setVisible(false);
+	preset_list_.setSize(BACKGROUND_WIDTH - PADDING * 2, COMPACT_LIST_HEIGHT);
 }
 
 void FxLiteView::resized()
 {
-	RectanglePlacement placement(RectanglePlacement::xMid | RectanglePlacement::doNotResize);
-
-	auto bounds = getLocalBounds();
-	auto component_bounds = preset_list_.getLocalBounds();
-
-	component_bounds.setX(PRESET_LIST_X);
-	component_bounds.setY(LIST_Y);
-	preset_list_.setBounds(component_bounds);
-
-	component_bounds = endpoint_list_.getLocalBounds();
-	component_bounds.setX(OUTPUT_LIST_X);
-	component_bounds.setY(LIST_Y);
-	endpoint_list_.setBounds(component_bounds);
+	preset_list_.setBounds(BACKGROUND_X + PADDING, BACKGROUND_Y + PADDING, BACKGROUND_WIDTH - PADDING * 2, COMPACT_LIST_HEIGHT);
+	endpoint_list_.setVisible(false);
 }
 
 void FxLiteView::paint(Graphics& g)
@@ -52,7 +44,7 @@ void FxLiteView::paint(Graphics& g)
 	g.fillAll();
 
 	g.setFillType(FillType(Colour(FXCOLOR(DefaultFill)).withAlpha(0.2f)));
-	g.fillRoundedRectangle(20, 22, BACKGROUND_WIDTH, BACKGROUND_HEIGHT, 10);
+	g.fillRoundedRectangle(BACKGROUND_X, BACKGROUND_Y, BACKGROUND_WIDTH, BACKGROUND_HEIGHT, 10);
 
     auto power_state = FxModel::getModel().getPowerState();
     preset_list_.setEnabled(power_state);

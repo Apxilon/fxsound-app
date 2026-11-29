@@ -1,11 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="14px" height="10px" viewBox="0 0 14 10" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-    <!-- Generator: Sketch 64 (93537) - https://sketch.com -->
-    <title>menu</title>
-    <desc>Created with Sketch.</desc>
-    <g id="Design" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
-        <g id="menu" stroke="#FFFFFF">
-            <path d="M0,1 L14,1 M0,5 L14,5 M0,9 L14,9" id="Combined-Shape"></path>
-        </g>
-    </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24px" height="24px" viewBox="0 0 24 24"><path fill="#FFFFFF" fill-rule="evenodd" d="M20.17,10.04 L22.90,10.54 L22.90,13.46 L20.17,13.96 L19.16,16.39 L20.74,18.67 L18.67,20.74 L16.39,19.16 L13.96,20.17 L13.46,22.90 L10.54,22.90 L10.04,20.17 L7.61,19.16 L5.33,20.74 L3.26,18.67 L4.84,16.39 L3.83,13.96 L1.10,13.46 L1.10,10.54 L3.83,10.04 L4.84,7.61 L3.26,5.33 L5.33,3.26 L7.61,4.84 L10.04,3.83 L10.54,1.10 L13.46,1.10 L13.96,3.83 L16.39,4.84 L18.67,3.26 L20.74,5.33 L19.16,7.61 Z M15.40,12.00 A3.4,3.4 0 1 0 8.60,12.00 A3.4,3.4 0 1 0 15.40,12.00 Z"/></svg>
