@@ -88,8 +88,13 @@ protected:
 		void setSubtitle(const String& text, const String& tooltip, std::function<void()> on_click);
 
 	private:
-		static constexpr int SUBTITLE_HEIGHT = 16;
-		static constexpr int SUBTITLE_GAP = 3;
+		// Main window branding: square icon, with the app name and the subtitle stacked beside it.
+		static constexpr int BRAND_ICON_SIZE = 34;
+		static constexpr int BRAND_TEXT_X = BRAND_ICON_SIZE + 10;
+		static constexpr int BRAND_TEXT_HEIGHT = 20;
+		static constexpr int SUBTITLE_HEIGHT = 15;
+		static constexpr int CHEVRON_WIDTH = 8;
+		static constexpr int BUTTON_GAP = 14;
 
 		static constexpr int ICON_WIDTH = 140;
 		static constexpr int ICON_HEIGHT = 20;
@@ -110,7 +115,9 @@ protected:
 		FxDrawable icon_;
 		FxDrawable animation_icon_;
 		Label title_;
+		Label brand_;
 		Label subtitle_;
+		juce::Rectangle<float> chevron_bounds_;
 		std::function<void()> on_subtitle_click_;
 		std::vector<std::pair<Button*, bool>> toolbar_buttons_;
 		CloseButton close_button_;

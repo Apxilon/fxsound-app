@@ -199,6 +199,10 @@ FxWindow::TitleBar::TitleBar(String name)
 
 	addChildComponent(title_);
 
+	addChildComponent(brand_);
+	brand_.setJustificationType(Justification::centredLeft);
+	brand_.setInterceptsMouseClicks(false, false);
+
 	addChildComponent(subtitle_);
 	subtitle_.setJustificationType(Justification::centredLeft);
 	subtitle_.setMinimumHorizontalScale(1.0f);
@@ -265,6 +269,17 @@ void FxWindow::TitleBar::paint(Graphics& g)
 	auto& theme = dynamic_cast<FxTheme&>(getLookAndFeel());
 	g.fillAll(theme.getCurrentColourScheme().getUIColour(LookAndFeel_V4::ColourScheme::windowBackground));
 
+	if (!chevron_bounds_.isEmpty() && subtitle_.isVisible())
+	{
+		// Down arrow after the subtitle: it opens a list (eg. of output devices).
+		Path chevron;
+		chevron.startNewSubPath(chevron_bounds_.getX(), chevron_bounds_.getY());
+		chevron.lineTo(chevron_bounds_.getCentreX(), chevron_bounds_.getBottom());
+		chevron.lineTo(chevron_bounds_.getRight(), chevron_bounds_.getY());
+		g.setColour(subtitle_.findColour(Label::ColourIds::textColourId));
+		g.strokePath(chevron, PathStrokeType(1.5f, PathStrokeType::curved, PathStrokeType::rounded));
+	}
+
     title_.setText(TRANS(name_), NotificationType::dontSendNotification);
     auto font = theme.getNormalFont();
     title_.setFont(font);
@@ -296,7 +311,7 @@ void FxWindow::TitleBar::resized()
 	
 	if (!title_.isVisible())
 	{
-		auto bounds = juce::Rectangle<int>(0, 0, ICON_WIDTH, ICON_HEIGHT);
+		auto bounds = juce::Rectangle<int>(0, 0, BRAND_ICON_SIZE, BRAND_ICON_SIZE);
 		RectanglePlacement icon_placement = { RectanglePlacement::xLeft | RectanglePlacement::yTop | RectanglePlacement::doNotResize };
 
 		icon_->setBounds(icon_placement.appliedTo(bounds, getLocalBounds()));
@@ -317,7 +332,7 @@ void FxWindow::TitleBar::resized()
 
 	if (!toolbar_buttons_.empty())
 	{
-		int x_right = close_button_.getWidth() + 20;
+		int x_right = close_button_.getWidth() + BUTTON_GAP;
 		int x_left = icon_->getWidth() + 15;
 
 		for (auto& item : toolbar_buttons_)
@@ -329,7 +344,7 @@ void FxWindow::TitleBar::resized()
 			{
 				auto destBounds = getLocalBounds().reduced(x_right, 0);
 				button->setBounds(right_placement.appliedTo(button->getLocalBounds(), destBounds));
-				x_right += button->getWidth() + 20;
+				x_right += button->getWidth() + BUTTON_GAP;
 				right_buttons_x = jmin(right_buttons_x, button->getX());
 			}
 			else
@@ -341,13 +356,36 @@ void FxWindow::TitleBar::resized()
 		}
 	}
 
-	if (subtitle_.isVisible())
+	if (brand_.isVisible())
 	{
-		// Aligned with the wordmark text, which starts after the square icon (52/40 of the logo height).
-		auto x = ICON_HEIGHT * 52 / 40;
-		auto block_height = ICON_HEIGHT + SUBTITLE_GAP + SUBTITLE_HEIGHT;
-		auto y = (FxTheme::TITLE_BAR_HEIGHT - block_height) / 2 + ICON_HEIGHT + SUBTITLE_GAP;
-		subtitle_.setBounds(x - subtitle_.getBorderSize().getLeft(), y, jmax(0, right_buttons_x - 12 - x), SUBTITLE_HEIGHT);
+		// Name and subtitle stacked beside the icon, centred together.
+		auto text_width = jmax(0, right_buttons_x - 12 - BRAND_TEXT_X);
+		auto block_height = BRAND_TEXT_HEIGHT + (subtitle_.isVisible() ? SUBTITLE_HEIGHT : 0);
+		auto y = (FxTheme::TITLE_BAR_HEIGHT - block_height) / 2;
+		auto border = brand_.getBorderSize().getLeft();
+		brand_.setBounds(BRAND_TEXT_X - border, y, text_width + border, BRAND_TEXT_HEIGHT);
+
+		chevron_bounds_ = {};
+		if (subtitle_.isVisible())
+		{
+			// Size the subtitle to its text so the chevron sits right after it.
+			auto chevron_space = on_subtitle_click_ ? CHEVRON_WIDTH + 6 : 0;
+#if JUCE_MAJOR_VERSION >= 8
+			auto string_width = static_cast<int>(std::ceil(GlyphArrangement::getStringWidth(subtitle_.getFont(), subtitle_.getText())));
+#else
+			auto string_width = subtitle_.getFont().getStringWidth(subtitle_.getText());
+#endif
+			auto label_border = subtitle_.getBorderSize().getLeftAndRight();
+			auto width = jmin(string_width + label_border, text_width + label_border - chevron_space);
+			subtitle_.setBounds(BRAND_TEXT_X - subtitle_.getBorderSize().getLeft(), y + BRAND_TEXT_HEIGHT, jmax(0, width), SUBTITLE_HEIGHT);
+
+			if (on_subtitle_click_)
+			{
+				auto chevron_x = (float)(subtitle_.getRight() - subtitle_.getBorderSize().getRight() + 6);
+				chevron_bounds_ = { chevron_x, (float)subtitle_.getY() + (SUBTITLE_HEIGHT - 5) / 2.0f, (float)CHEVRON_WIDTH, 5.0f };
+			}
+		}
+		repaint();
 	}
 }
 
@@ -362,20 +400,10 @@ void FxWindow::TitleBar::setSubtitle(const String& text, const String& tooltip, 
 	subtitle_.setVisible(text.isNotEmpty());
 
 	auto& theme = dynamic_cast<FxTheme&>(LookAndFeel::getDefaultLookAndFeel());
-	subtitle_.setFont(theme.getNormalFont().withHeight(13.0f));
+	subtitle_.setFont(theme.getNormalFont().withHeight(12.0f));
 	subtitle_.setColour(Label::ColourIds::textColourId, Colour(FXCOLOR(DefaultText)).withAlpha(1.0f));
 
-	if (shown_changed)
-	{
-		// The logo moves up to make room for the subtitle, or back to the middle.
-		auto icon_alpha = icon_->getAlpha();
-		auto animation_icon_alpha = animation_icon_.get() != nullptr ? animation_icon_->getAlpha() : 0.0f;
-		updateLogo();
-		icon_->setAlpha(icon_alpha);
-		if (animation_icon_.get() != nullptr)
-			animation_icon_->setAlpha(animation_icon_alpha);
-	}
-
+	ignoreUnused(shown_changed);
 	resized();
 }
 
@@ -397,6 +425,7 @@ void FxWindow::TitleBar::lookAndFeelChanged()
 	}
 
 	subtitle_.setColour(Label::ColourIds::textColourId, Colour(FXCOLOR(DefaultText)).withAlpha(1.0f));
+	repaint();
 }
 
 void FxWindow::TitleBar::buttonClicked(Button* button)
@@ -439,17 +468,18 @@ void FxWindow::TitleBar::updateLogo()
 {
 	if (name_.isEmpty())
 	{
-		// With a subtitle the logo and subtitle are centred together as a block.
-		auto block_height = ICON_HEIGHT + (subtitle_.getText().isNotEmpty() ? SUBTITLE_GAP + SUBTITLE_HEIGHT : 0);
-		auto logo_y = (float)(FxTheme::TITLE_BAR_HEIGHT - block_height) / 2;
-
-		icon_.reset(Drawable::createFromImageData(FXIMAGE(DefaultLogo), FXIMAGESIZE(DefaultLogo)));
-		icon_->setTransformToFit(juce::Rectangle<float>(0, logo_y, (float)ICON_WIDTH, (float)ICON_HEIGHT),
+		// The app icon at full colour (no dimmed "off" variant), with the name drawn as text.
+		auto icon_y = (float)(FxTheme::TITLE_BAR_HEIGHT - BRAND_ICON_SIZE) / 2;
+		icon_.reset(Drawable::createFromImageData(FXIMAGE(IconLogo), FXIMAGESIZE(IconLogo)));
+		icon_->setTransformToFit(juce::Rectangle<float>(0, icon_y, (float)BRAND_ICON_SIZE, (float)BRAND_ICON_SIZE),
 			{ RectanglePlacement::xLeft | RectanglePlacement::yMid });
+		animation_icon_.reset();
 
-		animation_icon_.reset(Drawable::createFromImageData(FXIMAGE(HighlightedLogo), FXIMAGESIZE(HighlightedLogo)));
-		animation_icon_->setTransformToFit(juce::Rectangle<float>(0, logo_y, (float)ICON_WIDTH, (float)ICON_HEIGHT),
-			{ RectanglePlacement::xLeft | RectanglePlacement::yMid });
+		auto& theme = dynamic_cast<FxTheme&>(LookAndFeel::getDefaultLookAndFeel());
+		brand_.setText("LiftOak Sound", NotificationType::dontSendNotification);
+		brand_.setFont(theme.getTitleFont().withHeight(17.0f));
+		brand_.setColour(Label::ColourIds::textColourId, theme.getCurrentColourScheme().getUIColour(LookAndFeel_V4::ColourScheme::highlightedText).withAlpha(1.0f));
+		brand_.setVisible(true);
 	}
 	else
 	{

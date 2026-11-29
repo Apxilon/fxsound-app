@@ -36,10 +36,10 @@ public:
 private:
 	// Compact layout: one sound profile list in a small card. The output device is shown and
 	// switched from the window header.
-	static constexpr int WIDTH = 460;
+	static constexpr int WIDTH = 400;
 	static constexpr int MARGIN = 16;
-	static constexpr int PADDING = 10;
-	static constexpr int COMPACT_LIST_HEIGHT = 40;
+	static constexpr int PADDING = 12;
+	static constexpr int COMPACT_LIST_HEIGHT = 44;
 	static constexpr int BACKGROUND_X = MARGIN;
 	static constexpr int BACKGROUND_Y = 12;
 	static constexpr int BACKGROUND_WIDTH = WIDTH - MARGIN * 2;
