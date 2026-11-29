@@ -4,12 +4,12 @@
   <desc>Created with Sketch.</desc>
   <defs>
     <linearGradient x1="0%" y1="0%" x2="100%" y2="100%" id="linearGradient-1">
-      <stop stop-color="#FF6881" offset="0"/>
-      <stop stop-color="#D51535" offset="1"/>
+      <stop stop-color="#b4a4ef" offset="0"/>
+      <stop stop-color="#7760d7" offset="1"/>
     </linearGradient>
     <linearGradient x1="0%" y1="0%" x2="100%" y2="100%" id="linearGradient-2">
-      <stop stop-color="#F4526C" offset="0"/>
-      <stop stop-color="#780E1E" offset="1"/>
+      <stop stop-color="#a594f2" offset="0"/>
+      <stop stop-color="#3b2f78" offset="1"/>
     </linearGradient>
     <circle id="path-3" cx="65" cy="65" r="50"/>
     <filter x="-15.0%" y="-15.0%" width="130.0%" height="130.0%" filterUnits="objectBoundingBox" id="filter-4">

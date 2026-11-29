@@ -230,7 +230,7 @@ FxMainWindow::FxMainWindow() : power_button_(L"powerButton"), menu_button_(L"men
 	addToolbarButton(&minimize_button_);
 	addToolbarButton(&resize_button_);
 	addToolbarButton(&power_button_);
-	addToolbarButton(&donate_button_);
+	// The donate button goes to FxSound's PayPal, so the LiftOak Sound fork does not show it.
 }
 
 FxMainWindow::~FxMainWindow()

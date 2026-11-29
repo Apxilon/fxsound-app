@@ -40,8 +40,8 @@ public:
 	void showMessage(bool autohide=true);
 
 private:	
-	static constexpr int ICON_WIDTH = 79;
-	static constexpr int ICON_HEIGHT = 12;
+	static constexpr int ICON_WIDTH = 98;
+	static constexpr int ICON_HEIGHT = 14;
     static constexpr int AD_WIDTH = 216;
     static constexpr int AD_HEIGHT = 36;
     static constexpr int TITLE_HEIGHT = 24;

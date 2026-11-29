@@ -85,8 +85,8 @@ protected:
 		void addToolbarButton(Button* toolbarButton, bool right_aligned=true);
 
 	private:
-		static constexpr int ICON_WIDTH = 106;
-		static constexpr int ICON_HEIGHT = 15;
+		static constexpr int ICON_WIDTH = 140;
+		static constexpr int ICON_HEIGHT = 20;
 
 		void paint(Graphics& g) override;
 		void resized() override;
