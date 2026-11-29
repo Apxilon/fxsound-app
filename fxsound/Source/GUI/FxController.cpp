@@ -1132,6 +1132,7 @@ bool FxController::setPreset(int selected_index, bool notify)
 
 void FxController::setOutput(const String output_device_id, bool notify)
 {
+	auto started = Time::getMillisecondCounterHiRes();
 	std::vector<SoundDevice> sound_devices = audio_passthru_->getSoundDevices();
 
 	bool output_found = false;
@@ -1205,6 +1206,9 @@ void FxController::setOutput(const String output_device_id, bool notify)
 	}
 
 	system_tray_view_->setStatus(FxModel::getModel().getPowerState(), isAudioProcessing());
+
+	logTimed("Output set to " + getOutputName() + (output_found ? "" : " (not found)") + " in "
+		+ String(static_cast<int>(Time::getMillisecondCounterHiRes() - started)) + " ms");
 }
 
 void FxController::setOutput(int output, bool notify)
@@ -2269,7 +2273,17 @@ void FxController::timerCallback()
 		}
 	}
 
-	audio_passthru_->processTimer();
+	{
+		// A device change makes processTimer() restart the audio engine (re-enumerate devices and
+		// reopen the streams); log how long that takes, as no audio plays meanwhile.
+		auto started = Time::getMillisecondCounterHiRes();
+		audio_passthru_->processTimer();
+		auto elapsed = Time::getMillisecondCounterHiRes() - started;
+		if (elapsed > 50.0)
+		{
+			logTimed("Audio engine restart took " + String(static_cast<int>(elapsed)) + " ms");
+		}
+	}
 	{
 		// Sample after processTimer(), once any device reinit has set the availability. This also covers
 		// the HDMI wait ending through the timer, where selectProcessingOutput() may not be called.
@@ -2340,6 +2354,8 @@ void FxController::onSoundDeviceChange(bool processing)
 		return; // Ignore device changes on another user session
 
 	ScopedLock auto_lock(lock_);
+
+	logTimed(processing ? "Device change: audio engine restarted" : "Device change: reported by Windows");
 
 	if (isTimerRunning())
 	{

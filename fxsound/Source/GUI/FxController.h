@@ -190,6 +190,13 @@ public:
 	// Saves state, launches a new instance and quits this one.
 	void restartApplication();
 
+	// Log line prefixed with the time in milliseconds, for timing device switches.
+	void logTimed(const String& message)
+	{
+		auto now = Time::getCurrentTime();
+		logMessage(now.formatted("%H:%M:%S.") + String(now.getMilliseconds()).paddedLeft('0', 3) + " " + message + "\n");
+	}
+
 	void logMessage(const String& message)
 	{
 		file_logger_->logMessage(message);
