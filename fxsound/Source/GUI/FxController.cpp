@@ -362,6 +362,14 @@ void FxController::applyConfig(const String& commandline)
 		return;
 	}
 
+	// Quit the running instance cleanly, so it gives the Windows default output back to the real
+	// device. Killing the process instead leaves the default on the virtual device, with no sound.
+	if (arg_list.containsOption("--exit"))
+	{
+		exit();
+		return;
+	}
+
 	auto power_state = arg_list.getValueForOption("--power");
 	auto view = arg_list.getValueForOption("--view");
 	auto output_device = arg_list.getValueForOption("--output").unquoted();
@@ -857,8 +865,10 @@ void FxController::deleteAutoSavedPreset(const String& preset_name)
 void FxController::initPresets()
 {
 	Array<FxModel::Preset> presets;
-	auto working_dir = File::getCurrentWorkingDirectory();
-	FileSearchPath preset_search_path(File::addTrailingSeparator(working_dir.getFullPathName()) + L"Factsoft");
+	// Factory presets ship next to the exe. Look there rather than in the working directory,
+	// which is System32 when the app is started by Windows at login or from a registry Run entry.
+	auto app_dir = File::getSpecialLocation(File::currentExecutableFile).getParentDirectory();
+	FileSearchPath preset_search_path(File::addTrailingSeparator(app_dir.getFullPathName()) + L"Factsoft");
 	auto app_preset_paths = preset_search_path.findChildFiles(File::findFiles, false, "*.fac");
 	for (auto path : app_preset_paths)
 	{
@@ -1664,7 +1674,14 @@ void FxController::updateOutputs(std::vector<SoundDevice>& sound_devices)
 		}
 		if (!found)
 		{
-			preferred_device = getPreferredOutput();
+			// The current output was removed: go back to the device used before it (eg. headphones
+			// disconnected -> the speakers that were playing before they were connected), and only
+			// fall back to the saved ranking when none of the recent devices is available.
+			preferred_device = getRecentOutput();
+			if (preferred_device.pwszID.empty())
+			{
+				preferred_device = getPreferredOutput();
+			}
 		}
 	}
 
@@ -2826,8 +2843,71 @@ const String& FxController::getOutputName()
 
 void FxController::setOutputName(const String& output_device_name)
 {
+	if (output_device_name.isNotEmpty() && output_device_name != output_device_name_)
+	{
+		recordRecentOutputs(output_device_name_, output_device_name);
+		logMessage("Output changed: " + (output_device_name_.isEmpty() ? String("(none)") : output_device_name_) + " -> " + output_device_name + "\n");
+	}
+
 	output_device_name_ = output_device_name;
 	settings_.setString("output_device_name", output_device_name);
+}
+
+// Keeps the most recently used outputs, newest first, so a removed output can be replaced by the
+// one that was in use before it.
+void FxController::recordRecentOutputs(const String& previous_output, const String& new_output)
+{
+	StringArray recent_outputs;
+	recent_outputs.addLines(settings_.getString("recent_outputs"));
+	recent_outputs.removeEmptyStrings();
+
+	for (auto& name : { previous_output, new_output })
+	{
+		if (name.isEmpty())
+			continue;
+		recent_outputs.removeString(name);
+		recent_outputs.insert(0, name);
+	}
+
+	while (recent_outputs.size() > MAX_RECENT_OUTPUTS)
+	{
+		recent_outputs.remove(recent_outputs.size() - 1);
+	}
+
+	settings_.setString("recent_outputs", recent_outputs.joinIntoString("\n"));
+}
+
+// Makes the real output device the Windows default again. While the app runs, the default is the
+// virtual FxSound device, so without this a crash leaves the system with no audible output.
+void FxController::restoreSystemOutput()
+{
+	if (audio_passthru_ != nullptr)
+	{
+		audio_passthru_->restoreDefaultPlaybackDevice();
+	}
+}
+
+// Returns the most recently used output that is still active, other than the current output.
+SoundDevice FxController::getRecentOutput()
+{
+	StringArray recent_outputs;
+	recent_outputs.addLines(settings_.getString("recent_outputs"));
+
+	for (auto& name : recent_outputs)
+	{
+		if (name.isEmpty() || name == getOutputName())
+			continue;
+
+		for (auto& device : active_output_devices_)
+		{
+			if (name == device.deviceFriendlyName.c_str())
+			{
+				return device;
+			}
+		}
+	}
+
+	return {};
 }
 
 bool FxController::isNewOutputPrioritized()

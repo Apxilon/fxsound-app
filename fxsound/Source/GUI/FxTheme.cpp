@@ -708,7 +708,8 @@ Typeface::Ptr FxTheme::loadTypeface(String fileName)
 
     Typeface::Ptr typeface;
     MemoryBlock fontBuffer;
-    String filePath = File::addTrailingSeparator(File::getCurrentWorkingDirectory().getFullPathName());
+    // Fonts ship next to the exe, which is not the working directory when Windows starts the app.
+    String filePath = File::addTrailingSeparator(File::getSpecialLocation(File::currentExecutableFile).getParentDirectory().getFullPathName());
     File fontFile = File(filePath+fileName);
     if (fontFile.exists())
     {

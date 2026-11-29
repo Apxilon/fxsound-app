@@ -191,9 +191,29 @@ private:
         // Capture stack based on crash context
         CaptureAndLogCallStack(exception_info->ContextRecord);
 
+        // Give the audio back to the real device first: the Windows default is still the virtual
+        // FxSound device, which goes silent once this process is gone. A relaunched instance takes
+        // the default again when it starts processing.
+        controller.logMessage(restoreOutputAfterCrash() ? "Restored the system output device\n" : "Could not restore the system output device\n");
+
         relaunchAfterCrash();
 
         return EXCEPTION_EXECUTE_HANDLER;
+    }
+
+    // Kept free of objects with destructors so it can use SEH: the process state is unknown after a
+    // crash, and a second fault here must not stop the relaunch.
+    static bool restoreOutputAfterCrash()
+    {
+        __try
+        {
+            FxController::getInstance().restoreSystemOutput();
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
     }
 
     // Starts a fresh instance after a crash so the app doesn't just disappear from the tray.

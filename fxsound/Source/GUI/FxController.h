@@ -137,6 +137,9 @@ public:
 	bool isOutputDeviceConnected(const String& output_device_name);
 	bool isOutputDevicePresent(const String& output_device_name);
 	SoundDevice getPreferredOutput();
+	SoundDevice getRecentOutput();
+	void recordRecentOutputs(const String& previous_output, const String& new_output);
+	void restoreSystemOutput();
 	int compareOutputDevicePriority(const String& output_device_name1, const String& output_device_name2, const juce::Array<DeviceConfig>& device_configs);
 	void refreshOutputList();
 	const String& getOutputName();
@@ -286,6 +289,7 @@ private:
 	FxSound::Settings settings_;
 	uint32_t device_count_;
 	std::vector<std::wstring> device_ids_;
+	static constexpr int MAX_RECENT_OUTPUTS = 8;
 	std::unique_ptr<FileLogger> file_logger_;
 	ViewType view_;
     String language_;
