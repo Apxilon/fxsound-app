@@ -118,6 +118,7 @@ private:
 		Label output_preference_title_;
 		FxOutputPreference output_preference_;
 		ToggleButton prioritize_new_output_toggle_;
+		ToggleButton follow_connected_output_toggle_;
 
 		TextButton reset_presets_button_;
 

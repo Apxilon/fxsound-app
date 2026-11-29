@@ -186,6 +186,7 @@ void FxSettingsDialog::SettingsPane::paint(Graphics&)
 FxSettingsDialog::AudioSettingsPane::AudioSettingsPane() :
 	SettingsPane("Audio"),
 	prioritize_new_output_toggle_(TRANS("Prioritize new output devices")),
+	follow_connected_output_toggle_(TRANS("Switch to output devices when they are connected")),
 	reset_presets_button_(TRANS("Reset presets to factory defaults"))
 {
 	setFocusContainerType(FocusContainerType::keyboardFocusContainer);
@@ -202,11 +203,19 @@ FxSettingsDialog::AudioSettingsPane::AudioSettingsPane() :
 	prioritize_new_output_toggle_.setColour(ToggleButton::ColourIds::textColourId, getLookAndFeel().findColour(TextButton::textColourOnId));
 	prioritize_new_output_toggle_.setWantsKeyboardFocus(true);
 
+	follow_connected_output_toggle_.setMouseCursor(MouseCursor::PointingHandCursor);
+	follow_connected_output_toggle_.setColour(ToggleButton::ColourIds::tickColourId, getLookAndFeel().findColour(TextButton::textColourOnId));
+	follow_connected_output_toggle_.setColour(ToggleButton::ColourIds::textColourId, getLookAndFeel().findColour(TextButton::textColourOnId));
+	follow_connected_output_toggle_.setWantsKeyboardFocus(true);
+
 	reset_presets_button_.setSize(RESET_PRESETS_BUTTON_WIDTH, BUTTON_HEIGHT);
 	reset_presets_button_.setMouseCursor(MouseCursor::PointingHandCursor);
 
 	prioritize_new_output_toggle_.setToggleState(FxController::getInstance().isNewOutputPrioritized(), NotificationType::dontSendNotification);
 	prioritize_new_output_toggle_.onClick = [this]() { FxController::getInstance().setNewOutputPrioritized(prioritize_new_output_toggle_.getToggleState()); };
+
+	follow_connected_output_toggle_.setToggleState(FxController::getInstance().isConnectedOutputFollowed(), NotificationType::dontSendNotification);
+	follow_connected_output_toggle_.onClick = [this]() { FxController::getInstance().setConnectedOutputFollowed(follow_connected_output_toggle_.getToggleState()); };
 
 	auto preset_modified = false;
 	auto preset_count = FxModel::getModel().getPresetCount();
@@ -232,6 +241,7 @@ FxSettingsDialog::AudioSettingsPane::AudioSettingsPane() :
 	addAndMakeVisible(&output_preference_title_);
 	addAndMakeVisible(&output_preference_);
 	addAndMakeVisible(&prioritize_new_output_toggle_);
+	addAndMakeVisible(&follow_connected_output_toggle_);
 	addAndMakeVisible(&reset_presets_button_);
 }
 
@@ -251,14 +261,15 @@ void FxSettingsDialog::AudioSettingsPane::resized()
 
     y = output_preference_.getBottom() + 10;
     prioritize_new_output_toggle_.setBounds(X_MARGIN, y, width, TOGGLE_BUTTON_HEIGHT);
+    follow_connected_output_toggle_.setBounds(X_MARGIN, prioritize_new_output_toggle_.getBottom(), width, TOGGLE_BUTTON_HEIGHT);
 
 	auto group_x = static_cast<float>(output_preference_title_.getX() - GROUP_MARGIN);
 	auto group_y = static_cast<float>(output_preference_title_.getY() - GROUP_MARGIN);
 	auto group_width = static_cast<float>(output_preference_.getRight() - group_x + GROUP_MARGIN);
-	auto group_height = static_cast<float>(prioritize_new_output_toggle_.getBottom() - group_y + GROUP_MARGIN);
+	auto group_height = static_cast<float>(follow_connected_output_toggle_.getBottom() - group_y + GROUP_MARGIN);
 	output_preference_bounds_ = juce::Rectangle<float>(group_x, group_y, group_width, group_height);
 
-	y = prioritize_new_output_toggle_.getBottom() + 30;
+	y = follow_connected_output_toggle_.getBottom() + 30;
 	resizeResetButton(X_MARGIN, y);
 }
 
@@ -282,6 +293,7 @@ void FxSettingsDialog::AudioSettingsPane::setText()
 	output_preference_title_.setText(TRANS("Output Device Preference"), NotificationType::dontSendNotification);
 
 	prioritize_new_output_toggle_.setButtonText(TRANS("Prioritize new output devices"));
+	follow_connected_output_toggle_.setButtonText(TRANS("Switch to output devices when they are connected"));
 
 	reset_presets_button_.setButtonText(TRANS("Reset presets to factory defaults"));
 	resizeResetButton(reset_presets_button_.getX(), reset_presets_button_.getY());

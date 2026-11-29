@@ -143,6 +143,8 @@ public:
     void setOutputName(const String& output_device_name);
     bool isNewOutputPrioritized();
     void setNewOutputPrioritized(bool prioritize_new_devices);
+    bool isConnectedOutputFollowed();
+    void setConnectedOutputFollowed(bool follow);
 
 	FxThemeMode getThemeMode();
 	void setThemeMode(FxThemeMode mode);
@@ -248,6 +250,8 @@ private:
 	
     void initOutputs(std::vector<SoundDevice>& sound_devices);
 	void updateOutputs(std::vector<SoundDevice>& sound_devices);
+	bool hasDeviceListChanged(const std::vector<SoundDevice>& sound_devices);
+	static bool isFollowableOutput(const SoundDevice& sound_device);
 	void clearOutputRestore();
     void selectProcessingOutput(std::vector<SoundDevice>& sound_devices);
 	void syncPlaybackAvailability();
@@ -281,6 +285,7 @@ private:
 	DfxDsp dfx_dsp_;
 	FxSound::Settings settings_;
 	uint32_t device_count_;
+	std::vector<std::wstring> device_ids_;
 	std::unique_ptr<FileLogger> file_logger_;
 	ViewType view_;
     String language_;

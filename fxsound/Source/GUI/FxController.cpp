@@ -1606,30 +1606,43 @@ void FxController::updateOutputs(std::vector<SoundDevice>& sound_devices)
 
 	SoundDevice preferred_device;
 
-	// New device is connected, find the preferred device if the new device has higher priority than the current output device
-	if (sound_devices.size() > device_count_)
+	// A device became active since the last update (newly plugged in, reconnected, or a jack
+	// endpoint changing from unplugged to active). Detect it by comparing device IDs, not the
+	// device count: the count stays the same when one endpoint goes inactive as another becomes
+	// active (eg. speakers -> headphones on the same jack), and those switches were missed.
+	// prev_active_devices is empty only before the first enumeration, when nothing is "new".
+	if (!prev_active_devices.empty())
 	{
 		auto device_configs = DeviceConfig::loadDeviceConfigs(settings_, "device_configs");
+		auto follow_connected_output = isConnectedOutputFollowed();
 
-		for (auto& sound_device : sound_devices)
+		// active_output_devices_ is sorted by priority, so if several devices appear at once
+		// the highest ranked one is picked.
+		for (auto& sound_device : active_output_devices_)
 		{
-			if (!sound_device.isRealDevice || sound_device.deviceNumChannel < 2)
-				continue;
-
 			// Check if the device is a newly connected device
 			auto it = std::find_if(prev_active_devices.begin(), prev_active_devices.end(),
 				[&](const SoundDevice& existing) {
 					return existing.pwszID == sound_device.pwszID;
 				});
 
-			if (it == prev_active_devices.end())
+			if (it != prev_active_devices.end())
+				continue;
+
+			// Switch to a device the user just connected, regardless of its saved rank.
+			// Otherwise a known device ranked below the current output never gets selected
+			// when it is reconnected, and the output has to be switched manually every time.
+			if (follow_connected_output && isFollowableOutput(sound_device))
 			{
-				// If the new device has higher priority, select it as output
-				if (compareOutputDevicePriority(sound_device.deviceFriendlyName.c_str(), getOutputName(), device_configs) < 0)
-				{
-					preferred_device = sound_device;
-					break;
-				}
+				preferred_device = sound_device;
+				break;
+			}
+
+			// If the new device has higher priority, select it as output
+			if (compareOutputDevicePriority(sound_device.deviceFriendlyName.c_str(), getOutputName(), device_configs) < 0)
+			{
+				preferred_device = sound_device;
+				break;
 			}
 		}
 	}
@@ -1739,10 +1752,9 @@ void FxController::updateOutputs(std::vector<SoundDevice>& sound_devices)
 void FxController::selectProcessingOutput(std::vector<SoundDevice>& sound_devices)
 {
 	// New device is added or removed, so update the output device list and select a preferred output device based on the updated device list.
-	if (sound_devices.size() != device_count_)
+	if (hasDeviceListChanged(sound_devices))
 	{
 		updateOutputs(sound_devices);
-		device_count_ = (uint32_t)sound_devices.size();
 
 		if (!dfx_enabled_)
 		{
@@ -1821,11 +1833,9 @@ void FxController::syncOutputWithSystemDefault(std::vector<SoundDevice>& sound_d
 	sortByDeviceConfigPriority(active_output_devices_);
 
 	// Update the configuration as per the change in active devices and update the output device list in UI
-	if (sound_devices.size() != device_count_)
+	if (hasDeviceListChanged(sound_devices))
 	{
 		FxModel::getModel().initOutputs(active_output_devices_);
-
-		device_count_ = (uint32_t)sound_devices.size();
 	}
 
 	bool default_device_found = false;
@@ -2825,6 +2835,54 @@ bool FxController::isNewOutputPrioritized()
 void FxController::setNewOutputPrioritized(bool prioritize)
 {
 	settings_.setBool("prioritize_new_output", prioritize);
+}
+
+bool FxController::isConnectedOutputFollowed()
+{
+	return settings_.getBool("follow_connected_output", true);
+}
+
+void FxController::setConnectedOutputFollowed(bool follow)
+{
+	settings_.setBool("follow_connected_output", follow);
+}
+
+// Devices that are switched to automatically when they become active.
+// HDMI/digital outputs are excluded: monitors and TVs re-appear on wake or input change and would
+// steal the output. Bluetooth hands-free endpoints are excluded: they become active when an app
+// opens the headset microphone, and would drop playback to low quality call audio.
+bool FxController::isFollowableOutput(const SoundDevice& sound_device)
+{
+	const auto& form_factor = sound_device.deviceFormFactor;
+	if (form_factor == L"HDMI" || form_factor == L"DigitalPassthrough" || form_factor == L"SPDIF")
+		return false;
+
+	auto name = String(sound_device.deviceFriendlyName.c_str()) + " " + String(sound_device.deviceDescription.c_str());
+	if (name.containsIgnoreCase("Hands-Free") || name.containsIgnoreCase("Hands Free"))
+		return false;
+
+	return true;
+}
+
+// Returns true when the set of active devices differs from the previous call. Compares device IDs
+// rather than the count, so a device swap (one removed, one added) is not missed.
+bool FxController::hasDeviceListChanged(const std::vector<SoundDevice>& sound_devices)
+{
+	std::vector<std::wstring> device_ids;
+	device_ids.reserve(sound_devices.size());
+	for (const auto& sound_device : sound_devices)
+	{
+		device_ids.push_back(sound_device.pwszID);
+	}
+	std::sort(device_ids.begin(), device_ids.end());
+
+	device_count_ = (uint32_t)sound_devices.size();
+
+	if (device_ids == device_ids_)
+		return false;
+
+	device_ids_ = std::move(device_ids);
+	return true;
 }
 
 FxThemeMode FxController::getThemeMode()
