@@ -176,7 +176,7 @@ private:
 //==============================================================================
 FxMainWindow::FxMainWindow() : power_button_(L"powerButton"), menu_button_(L"menuButton", DrawableButton::ButtonStyle::ImageFitted), resize_button_(L"resizeButton", DrawableButton::ButtonStyle::ImageFitted), donate_button_(L"donateButton", DrawableButton::ButtonStyle::ImageFitted), minimize_button_(L"minimizeButton", DrawableButton::ButtonStyle::ImageFitted)
 {
-	setName("FxSound");
+	setName("LiftOak Sound");
 	setOpaque(false);
     enableShadow(false);
 

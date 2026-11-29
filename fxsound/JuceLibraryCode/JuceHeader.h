@@ -43,7 +43,7 @@
 #if ! JUCE_DONT_DECLARE_PROJECTINFO
 namespace ProjectInfo
 {
-    const char* const  projectName    = "FxSound";
+    const char* const  projectName    = "LiftOak Sound";
     const char* const  companyName    = "FxSound LLC";
     const char* const  versionString  = "1.2.18.0";
     const int          versionNumber  = 0x1021200;

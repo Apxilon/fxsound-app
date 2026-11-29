@@ -714,7 +714,7 @@ void FxController::init(FxMainWindow* main_window, FxSystemTrayView* system_tray
 
 		if (audio_passthru_->init() != 0)
 		{
-			String message(TRANS("Error in system audio configuration. Unable to run FxSound"));
+			String message(TRANS("Error in system audio configuration. Unable to run LiftOak Sound"));
 			AlertWindow::showMessageBoxAsync(AlertWindow::AlertIconType::WarningIcon, JUCEApplication::getInstance()->getApplicationName(), message, TRANS("OK"), nullptr,
 				ModalCallbackFunction::create([] (int)
 				{
@@ -937,7 +937,7 @@ void FxController::hideMainWindow()
 	{
 		minimize_tip_ = false;
 		Timer::callAfterDelay(2000, []() {
-			FxModel::getModel().pushMessage(TRANS("FxSound in system tray\r\nClick FxSound icon to reopen"));
+			FxModel::getModel().pushMessage(TRANS("LiftOak Sound in system tray\r\nClick LiftOak Sound icon to reopen"));
 			});
 	}
 }
@@ -2103,7 +2103,7 @@ LRESULT CALLBACK FxController::eventCallback(HWND hwnd, const UINT message, cons
 				controller->setPowerState(power_state);
 
 				String param = FxModel::getModel().getPowerState() ? TRANS(L"on") : TRANS(L"off");
-				FxModel::getModel().pushMessage(controller->FormatString(TRANS("FxSound is %s."), param));
+				FxModel::getModel().pushMessage(controller->FormatString(TRANS("LiftOak Sound is %s."), param));
 			}
 		}
 		if (w_param == CMD_OPEN_CLOSE)
@@ -2606,7 +2606,10 @@ void FxController::setAutoUpdates(bool enable)
 
 void FxController::checkUpdates()
 {
-	if (!isAudioProcessing())
+	// LiftOak Sound is a fork: the bundled updater installs the official FxSound release over
+	// this build, so it is not run.
+	constexpr bool updater_enabled = false;
+	if (updater_enabled && !isAudioProcessing())
 	{
 		auto current_time = std::time(nullptr);
 		uint32_t last_update_time = settings_.getInt("last_update_time", 0);
